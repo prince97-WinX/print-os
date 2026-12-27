@@ -1,9 +1,12 @@
-/* PRINT IMAGE presentation layer. Existing job, payment, auth and export handlers remain authoritative.
+/* Shop accounting presentation layer. Existing job, payment, auth and export handlers remain authoritative.
  * Design craft informed by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
  */
 var ShopAccountUI = (() => {
   'use strict';
   let mounted = false, currentRows = [], activeId = null, editor, sidebar, opener, compactBody, details, lastSignature = '', closing = false;
+  const chokdee = typeof SHEET_TAB_NAME !== 'undefined' && SHEET_TAB_NAME === 'Chokdee';
+  const shopName = chokdee ? 'โชคดีการพิมพ์' : 'ปริ้นอิมเมจ';
+  const shopPage = chokdee ? 'chokdee-print.html' : 'print-image-account.html';
   const $ = id => document.getElementById(id);
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const paths = {
@@ -52,9 +55,11 @@ var ShopAccountUI = (() => {
     const topbar = app.querySelector('.topbar'), oldActions = topbar.querySelector('.actions');
     sidebar = element('aside', 'shop-sidebar');
     sidebar.id = 'shopSidebar'; sidebar.setAttribute('aria-label', 'เมนูหลัก');
-    sidebar.innerHTML = '<a class="shop-logo" href="index.html" aria-label="ปริ้นอิมเมจ หน้าหลัก"><img src="assets/print-image-logo.jpg" alt="ปริ้นอิมเมจ PRINT IMAGE" width="1774" height="887" fetchpriority="high"></a>';
+    sidebar.innerHTML = chokdee
+      ? `<a class="shop-logo shop-chokdee-logo" href="index.html" aria-label="โชคดีการพิมพ์ หน้าหลัก">${icon('printer')}<strong>โชคดีการพิมพ์</strong><span>CHOKDEE PRINTING</span></a>`
+      : '<a class="shop-logo" href="index.html" aria-label="ปริ้นอิมเมจ หน้าหลัก"><img src="assets/print-image-logo.jpg" alt="ปริ้นอิมเมจ PRINT IMAGE" width="1774" height="887" fetchpriority="high"></a>';
     const nav = element('nav', 'shop-nav');
-    for (const [label, href, name] of [['หน้าหลัก','index.html','home'], ['บัญชีร้าน','print-image-account.html','shop'], ['สมุดบัญชี','accounts.html','book'], ['คลังความรู้','knowledge.html','library'], ['คำนวณราคา','calculator.html','calculator'], ['โชคดีการพิมพ์','chokdee-print.html','printer']]) {
+    for (const [label, href, name] of [['หน้าหลัก','index.html','home'], ['บัญชีร้าน',shopPage,'shop'], ['สมุดบัญชี','accounts.html','book'], ['คลังความรู้','knowledge.html','library'], ['คำนวณราคา','calculator.html','calculator'], [chokdee ? 'ปริ้นอิมเมจ' : 'โชคดีการพิมพ์',chokdee ? 'print-image-account.html' : 'chokdee-print.html','printer']]) {
       const link = element('a', '', label); link.href = href; link.insertAdjacentHTML('afterbegin', icon(name));
       if (name === 'shop') link.setAttribute('aria-current', 'page');
       nav.append(link);
@@ -70,7 +75,7 @@ var ShopAccountUI = (() => {
     const masthead = element('div', 'shop-masthead');
     const mobileMenu = button('เปิดเมนู', openNav, 'menu', 'shop-menu-button'); mobileMenu.setAttribute('aria-controls', 'shopSidebar'); mobileMenu.setAttribute('aria-expanded', 'false');
     masthead.append(mobileMenu);
-    const wordmark = element('a', 'shop-wordmark'); wordmark.href = 'index.html'; wordmark.innerHTML = 'PRINT OS <span>/</span> <strong>PRINT IMAGE</strong>'; masthead.append(wordmark);
+    const wordmark = element('a', 'shop-wordmark'); wordmark.href = 'index.html'; wordmark.innerHTML = `PRINT OS <span>/</span> <strong>${chokdee ? 'CHOKDEE' : 'PRINT IMAGE'}</strong>`; masthead.append(wordmark);
     const utilities = element('div', 'shop-utilities');
     move('paymentChannelsNav', utilities);
     const cloud = element('div', 'shop-cloud'); cloud.innerHTML = icon('cloud'); move('syncStatus', cloud); utilities.append(cloud);
@@ -79,7 +84,7 @@ var ShopAccountUI = (() => {
     masthead.append(utilities); app.prepend(masthead);
     oldActions.querySelectorAll(':scope > a').forEach(link => link.remove());
     topbar.querySelector('.title h1').textContent = 'บัญชีร้าน';
-    topbar.querySelector('.title p').textContent = 'ภาพรวมและรายการงานของปริ้นอิมเมจ';
+    topbar.querySelector('.title p').textContent = 'ภาพรวมและรายการงานของ' + shopName;
     topbar.querySelector('.brand-emblem')?.remove();
     const newJob = button('เพิ่มรายการ', () => openEditor(), 'plus', 'btn shop-primary'); newJob.id = 'shopNewJob'; newJob.setAttribute('aria-haspopup', 'dialog');
     oldActions.append(newJob);
@@ -141,7 +146,7 @@ var ShopAccountUI = (() => {
     $('toggleSearch').hidden = true;
     // Observe text written by existing sync handlers rather than creating a second cloud state.
     new MutationObserver(()=>{ const text=$('syncStatus').textContent; cloud.classList.toggle('shop-cloud-error',/ไม่สำเร็จ|ไม่ได้|ผิดพลาด/.test(text)); }).observe($('syncStatus'),{subtree:true,childList:true,characterData:true});
-    document.body.classList.add('shop-ui'); mounted = true;
+    document.body.classList.add('shop-account-page', 'shop-ui'); mounted = true;
     renderRows(filteredRecords().sort((a,b)=>`${b.date}${b.createdAt}`.localeCompare(`${a.date}${a.createdAt}`)));
     if (new URLSearchParams(location.search).has('product')) openEditor();
     document.querySelectorAll('.shop-main-metrics .metric').forEach((node,i)=>{ if(!reduced())setTimeout(()=>animate(node,6,320),i*40); });

@@ -1483,6 +1483,7 @@
 <link rel="stylesheet" href="responsive.css?v=20261026-image-dialog">
 <script src="accounts-cloud.js?v=workspace1"></script>
 <script src="workspace-access.js?v=workspace1"></script>
+<link rel="stylesheet" href="shop-account-ui.css?v=cmyk-2">
 </head>
 <body>
   <main class="app">
@@ -2568,6 +2569,7 @@
       selectedIds = new Set([...selectedIds].filter(id => existingIds.has(id)));
       updateSelectionBar();
       updateSyncStatus();
+      if(typeof ShopAccountUI!=="undefined")ShopAccountUI.render(rows);
     }
 
     function renderPaymentOptions(rows) {
@@ -3174,13 +3176,23 @@
       if (selectedPrintSize) {
         els.printSizeSelect.value = selectedPrintSize[0];
         applyPrintSizeChoice(selectedPrintSize[0]);
+      } else if (Number(record.width) > 0 && Number(record.length) > 0) {
+        els.printSizeSelect.value = "custom";
+        els.customPrintSize.hidden = false;
+        els.customPrintWidth.value = String(Number(record.width) * 100);
+        els.customPrintLength.value = String(Number(record.length) * 100);
+      }
+      // Opening an existing job must not replace its agreed prices with category defaults.
+      for (const key of ["width", "length", "quantity", "saleRate", "materialCost", "inkCost", "electricityCost", "maintenanceCost", "costRate"]) {
+        els[key].value = record[key] ?? (key === "quantity" ? 1 : 0);
       }
       els.saveJob.textContent = "บันทึกการแก้ไข";
       document.getElementById("saveJobAndBill").textContent = "บันทึกการแก้ไขและออกบิล";
       document.querySelector("#resetForm").textContent = "ยกเลิกแก้ไข";
       refreshUxSelects();
       updatePreview();
-      els.form.scrollIntoView({ behavior: "smooth", block: "start" });
+      if(typeof ShopAccountUI!=="undefined")ShopAccountUI.openEditor();
+      else els.form.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     }
 
     [els.width, els.length].forEach(input => {
@@ -3305,6 +3317,7 @@
         updateSyncStatus("ซิงก์ไม่สำเร็จ");
         toast("บันทึกในเครื่องแล้ว แต่ส่งเข้า Sheet ไม่สำเร็จ");
       }
+      if(typeof ShopAccountUI!=="undefined")ShopAccountUI.saved(record);
       if(issueBill)await openSavedJobBill(record);
       }catch(error){toast("บันทึกไม่สำเร็จ: "+error.message);}
       finally{jobSaveInProgress=false;els.form.inert=false;els.saveJob.disabled=false;billButton.disabled=false;}
@@ -3546,5 +3559,6 @@
     document.getElementById("clearSelectedPayments").addEventListener("click", clearSelection);
     WorkspaceAccess.mount(autoLoadFromSheet);
   </script>
+  <script src="shop-account-ui.js?v=cmyk-2"></script>
 </body>
 </html>
